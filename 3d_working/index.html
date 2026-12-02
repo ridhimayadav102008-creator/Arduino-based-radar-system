@@ -1,0 +1,781 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arduino Ultrasonic Radar System</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #07111f;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow-x: hidden;
+}
+
+header {
+    text-align: center;
+    padding: 22px 10px;
+    background: #0d2035;
+    border-bottom: 1px solid #17466a;
+}
+
+header h1 {
+    color: #42e8cf;
+    font-size: 27px;
+}
+
+header p {
+    color: #a7c4d9;
+    margin-top: 8px;
+}
+
+.main {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 15px;
+    padding: 15px;
+}
+
+.scene-box {
+    position: relative;
+    height: 620px;
+    background: #091a2b;
+    border: 1px solid #17466a;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#scene {
+    width: 100%;
+    height: 100%;
+}
+
+.scene-label {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    color: #42e8cf;
+    font-size: 13px;
+    letter-spacing: 2px;
+    pointer-events: none;
+}
+
+.panel {
+    background: #0d2035;
+    border: 1px solid #17466a;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.panel h2 {
+    color: #42e8cf;
+    font-size: 19px;
+    margin-bottom: 18px;
+}
+
+.status {
+    padding: 12px;
+    background: #102c42;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    color: #42e8cf;
+}
+
+.data {
+    background: #081827;
+    padding: 15px;
+    border-radius: 9px;
+    margin-bottom: 12px;
+}
+
+.data small {
+    color: #92aabd;
+    display: block;
+    margin-bottom: 7px;
+}
+
+.data strong {
+    font-size: 25px;
+    color: #42e8cf;
+}
+
+.buttons {
+    display: flex;
+    gap: 9px;
+    margin: 18px 0;
+}
+
+button {
+    flex: 1;
+    border: none;
+    border-radius: 7px;
+    padding: 12px 7px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#start {
+    background: #16c7a5;
+    color: #031c1a;
+}
+
+#pause {
+    background: #f0b84d;
+    color: #201500;
+}
+
+#reset {
+    background: #d94c62;
+    color: white;
+}
+
+button:hover {
+    filter: brightness(1.15);
+}
+
+.object-list {
+    background: #081827;
+    border-radius: 9px;
+    padding: 13px;
+    margin-top: 15px;
+    min-height: 90px;
+}
+
+.object-list h3 {
+    font-size: 14px;
+    color: #42e8cf;
+    margin-bottom: 10px;
+}
+
+.object-list p {
+    color: #c3d6e5;
+    font-size: 13px;
+    margin: 7px 0;
+}
+
+.components {
+    padding: 20px;
+    margin: 0 15px 20px;
+    background: #0d2035;
+    border: 1px solid #17466a;
+    border-radius: 12px;
+}
+
+.components h2 {
+    color: #42e8cf;
+    margin-bottom: 15px;
+}
+
+.component-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.component {
+    background: #081827;
+    padding: 14px;
+    border-radius: 8px;
+    color: #c6dce9;
+    font-size: 14px;
+}
+
+.component b {
+    color: #42e8cf;
+    display: block;
+    margin-bottom: 6px;
+}
+
+footer {
+    text-align: center;
+    padding: 18px;
+    color: #7896aa;
+    font-size: 13px;
+}
+
+@media(max-width: 850px) {
+    .main {
+        grid-template-columns: 1fr;
+    }
+    .scene-box {
+        height: 450px;
+    }
+    .component-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 450px) {
+    .component-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>ULTRASONIC RADAR SYSTEM</h1>
+    <p>Arduino UNO R3 | HC-SR04 | Servo Motor | 180° Object Detection</p>
+</header>
+
+<div class="main">
+
+    <div class="scene-box">
+        <div class="scene-label">3D HARDWARE MODEL</div>
+        <div id="scene"></div>
+    </div>
+
+    <div class="panel">
+        <h2>RADAR CONTROL PANEL</h2>
+
+        <div class="status" id="status">
+            ● SYSTEM READY
+        </div>
+
+        <div class="data">
+            <small>DETECTED DISTANCE</small>
+            <strong id="distance">-- cm</strong>
+        </div>
+
+        <div class="data">
+            <small>SERVO ANGLE</small>
+            <strong id="angle">0°</strong>
+        </div>
+
+        <div class="data">
+            <small>OBJECT STATUS</small>
+            <strong id="detected" style="font-size:19px">Waiting</strong>
+        </div>
+
+        <div class="buttons">
+            <button id="start">START</button>
+            <button id="pause">PAUSE</button>
+            <button id="reset">RESET</button>
+        </div>
+
+        <div class="object-list">
+            <h3>DETECTION LOG</h3>
+            <div id="log">No objects scanned yet.</div>
+        </div>
+    </div>
+
+</div>
+
+<div class="components">
+    <h2>PROJECT COMPONENTS</h2>
+
+    <div class="component-grid">
+        <div class="component">
+            <b>01. Arduino UNO R3</b>
+            Main microcontroller
+        </div>
+        <div class="component">
+            <b>02. HC-SR04 Sensor</b>
+            Ultrasonic distance measurement
+        </div>
+        <div class="component">
+            <b>03. Servo Motor</b>
+            180-degree rotation
+        </div>
+        <div class="component">
+            <b>04. Breadboard</b>
+            Circuit connections
+        </div>
+        <div class="component">
+            <b>05. Jumper Wires</b>
+            Electrical connections
+        </div>
+        <div class="component">
+            <b>06. Radar Display</b>
+            Object detection information
+        </div>
+    </div>
+</div>
+
+<footer>
+    Arduino Based Ultrasonic Radar System | 3D Interactive Simulation
+</footer>
+
+<script>
+if (!window.THREE) {
+    document.getElementById("scene").innerHTML =
+        "<p style='padding:30px;color:white'>Three.js could not load. Please check your internet connection and refresh.</p>";
+    throw new Error("Three.js not loaded");
+}
+
+// SCENE SETUP
+
+const container = document.getElementById("scene");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x091a2b);
+
+const camera = new THREE.PerspectiveCamera(
+    48,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    1000
+);
+
+camera.position.set(9, 11, 15);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+// LIGHTS
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+
+const light = new THREE.DirectionalLight(0xffffff, 1.2);
+light.position.set(5, 12, 8);
+scene.add(light);
+
+// MATERIALS
+
+const green = new THREE.MeshStandardMaterial({color:0x087b48});
+const darkGreen = new THREE.MeshStandardMaterial({color:0x064c35});
+const blue = new THREE.MeshStandardMaterial({color:0x1675bc});
+const black = new THREE.MeshStandardMaterial({color:0x171e27});
+const silver = new THREE.MeshStandardMaterial({color:0xb9c7d0, metalness:0.6});
+const white = new THREE.MeshStandardMaterial({color:0xe4eeee});
+const gold = new THREE.MeshStandardMaterial({color:0xd6a33b});
+const red = new THREE.MeshStandardMaterial({color:0xe14c4c});
+const cyan = new THREE.MeshStandardMaterial({
+    color:0x16e6d0,
+    emissive:0x087b70
+});
+
+// OBJECT HELPER
+
+function cube(x,y,z,sx,sy,sz,material) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sx,sy,sz),
+        material
+    );
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    return mesh;
+}
+
+function cylinder(x,y,z,r1,r2,height,material) {
+    const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(r1,r2,height,32),
+        material
+    );
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    return mesh;
+}
+
+// BASE PLATFORM
+
+cube(0,-0.45,0,15,0.4,12,black);
+
+// GROUND GRID
+
+const grid = new THREE.GridHelper(24,24,0x167b83,0x183a51);
+grid.position.y = -0.23;
+scene.add(grid);
+
+// ARDUINO UNO BOARD
+
+cube(-3.7,0.0,-1.3,4.4,0.35,3.1,green);
+
+// USB PORT
+
+cube(-5.95,0.08,-1.3,0.55,0.38,0.9,silver);
+
+// POWER JACK
+
+cube(-5.95,0.15,0.0,0.55,0.4,0.65,black);
+
+// Arduino main chip
+
+cube(-3.4,0.24,-1.25,1.2,0.18,0.9,black);
+
+// Arduino smaller components
+
+for(let i=0;i<4;i++){
+    cube(-4.9+i*0.65,0.22,-2.3,0.35,0.13,0.35,black);
+}
+
+// Digital pins
+
+for(let i=0;i<14;i++){
+    cube(-5.4+i*0.25,0.23,-2.8,0.09,0.08,0.2,gold);
+}
+
+// Breadboard
+
+cube(3.4,-0.01,-1.5,3.8,0.22,3.1,white);
+
+// Breadboard holes
+
+for(let i=0;i<11;i++){
+    for(let j=0;j<6;j++){
+        cylinder(
+            2.0+i*0.27,
+            0.115,
+            -2.5+j*0.4,
+            0.035,0.035,0.025,black
+        );
+    }
+}
+
+// Servo motor
+
+cube(0.1,0.18,-0.8,1.8,0.65,1.3,blue);
+
+// Servo top
+
+cube(0.1,0.55,-0.8,1.0,0.12,0.8,black);
+
+// Servo shaft
+
+cylinder(0.1,0.72,-0.8,0.2,0.2,0.3,silver);
+
+// SERVO ROTATING GROUP
+
+const pivot = new THREE.Group();
+pivot.position.set(0.1,0.85,-0.8);
+scene.add(pivot);
+
+// Sensor holder
+
+cube(0,0.05,0.25,0.65,0.25,0.55,black);
+pivot.remove(pivot.children[0]);
+pivot.add(pivot.children[0]);
+
+// HC-SR04 SENSOR BOARD
+
+const sensorBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.6,0.18,0.75),
+    blue
+);
+sensorBoard.position.set(0,0.1,0.65);
+pivot.add(sensorBoard);
+
+// Two ultrasonic sensor cylinders
+
+for(let i=0;i<2;i++){
+
+    const group = new THREE.Group();
+
+    const outer = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.37,0.37,0.22,32),
+        silver
+    );
+
+    outer.rotation.x = Math.PI/2;
+    group.add(outer);
+
+    const inner = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.29,0.29,0.24,32),
+        black
+    );
+
+    inner.rotation.x = Math.PI/2;
+    inner.position.z = 0.04;
+    group.add(inner);
+
+    group.position.set(i===0?-0.43:0.43,0.12,1.0);
+    pivot.add(group);
+}
+
+// WIRES
+
+function wire(points,color) {
+    const curve = new THREE.CatmullRomCurve3(
+        points.map(p=>new THREE.Vector3(...p))
+    );
+
+    const mesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve,30,0.045,8,false),
+        new THREE.MeshStandardMaterial({color:color})
+    );
+
+    scene.add(mesh);
+}
+
+wire([
+    [-2.0,0.25,-2.4],
+    [-1.2,0.5,-2.0],
+    [-0.7,0.7,-1.2]
+],0xff3333);
+
+wire([
+    [-2.0,0.3,-2.2],
+    [-1.3,0.6,-1.6],
+    [-0.6,0.8,-0.8]
+],0x222222);
+
+wire([
+    [-1.7,0.25,-0.2],
+    [-0.8,0.6,-0.1],
+    [0.0,0.9,0.0]
+],0x27b9e6);
+
+// OBJECTS TO DETECT
+
+const objects = [];
+
+function addObject(x,z,color,size){
+
+    const material = new THREE.MeshStandardMaterial({
+        color:color,
+        emissive:color,
+        emissiveIntensity:0.12
+    });
+
+    const object = new THREE.Mesh(
+        new THREE.BoxGeometry(size,size,size),
+        material
+    );
+
+    object.position.set(x,size/2-0.2,z);
+    scene.add(object);
+
+    objects.push({
+        mesh:object,
+        x:x,
+        z:z,
+        distance:Math.sqrt(x*x+z*z),
+        angle:Math.atan2(x,z)*180/Math.PI
+    });
+}
+
+addObject(-3.0,5.0,0xff5555,0.9);
+addObject(2.8,6.0,0xffbd45,0.9);
+addObject(0.5,8.0,0x9d7bff,0.8);
+addObject(5.0,5.5,0x40d6ff,0.9);
+
+// RADAR ARC
+
+const arcPoints = [];
+
+for(let i=0;i<=100;i++){
+    const angle = -Math.PI/2 + (i/100)*Math.PI;
+
+    arcPoints.push(
+        new THREE.Vector3(
+            Math.sin(angle)*9,
+            -0.17,
+            Math.cos(angle)*9
+        )
+    );
+}
+
+const arc = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(arcPoints),
+    new THREE.LineBasicMaterial({color:0x13c8ad})
+);
+
+scene.add(arc);
+
+// RADAR SCAN RAY
+
+const rayMaterial = new THREE.LineBasicMaterial({
+    color:0x00ffb7
+});
+
+let ray = null;
+
+function updateRay(angle){
+
+    if(ray) scene.remove(ray);
+
+    const rad = angle*Math.PI/180;
+
+    const points = [
+        new THREE.Vector3(0,-0.12,0),
+        new THREE.Vector3(
+            Math.sin(rad)*9,
+            -0.12,
+            Math.cos(rad)*9
+        )
+    ];
+
+    ray = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        rayMaterial
+    );
+
+    scene.add(ray);
+}
+
+// FLOOR RADAR RINGS
+
+for(let radius=2;radius<=8;radius+=2){
+
+    const points=[];
+
+    for(let i=0;i<=60;i++){
+        const a=-Math.PI/2+(i/60)*Math.PI;
+
+        points.push(
+            new THREE.Vector3(
+                Math.sin(a)*radius,
+                -0.16,
+                Math.cos(a)*radius
+            )
+        );
+    }
+
+    scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineBasicMaterial({color:0x17565b})
+    ));
+}
+
+// CONTROLS
+
+let running = false;
+let angle = -90;
+let direction = 1;
+let lastLog = "";
+
+const distanceEl = document.getElementById("distance");
+const angleEl = document.getElementById("angle");
+const detectedEl = document.getElementById("detected");
+const statusEl = document.getElementById("status");
+const logEl = document.getElementById("log");
+
+document.getElementById("start").addEventListener("click",()=>{
+    running=true;
+    statusEl.innerText="● RADAR SCANNING ACTIVE";
+    statusEl.style.color="#42e8cf";
+});
+
+document.getElementById("pause").addEventListener("click",()=>{
+    running=false;
+    statusEl.innerText="● SCANNING PAUSED";
+    statusEl.style.color="#f0b84d";
+});
+
+document.getElementById("reset").addEventListener("click",()=>{
+    running=false;
+    angle=-90;
+    direction=1;
+
+    pivot.rotation.y=0;
+    updateRay(angle);
+
+    distanceEl.innerText="-- cm";
+    angleEl.innerText="0°";
+    detectedEl.innerText="Waiting";
+    logEl.innerText="No objects scanned yet.";
+
+    statusEl.innerText="● SYSTEM READY";
+});
+
+// DETECTION FUNCTION
+
+function detect(angle){
+
+    const found=objects.filter(obj=>{
+
+        const difference=Math.abs(obj.angle-angle);
+
+        return difference<4 && obj.distance<9;
+    });
+
+    if(found.length>0){
+
+        const obj=found[0];
+
+        const distance=Math.round(obj.distance*10);
+
+        distanceEl.innerText=distance+" cm";
+        detectedEl.innerText="OBJECT FOUND";
+
+        const message=
+            "Angle "+Math.round(angle)+"° : "+distance+" cm";
+
+        if(message!==lastLog){
+            logEl.innerHTML=
+                "<p>🟢 "+message+"</p>"+logEl.innerHTML;
+
+            lastLog=message;
+        }
+
+    } else {
+
+        distanceEl.innerText="-- cm";
+        detectedEl.innerText="No Object";
+    }
+}
+
+// ANIMATION
+
+function animate(){
+
+    requestAnimationFrame(animate);
+
+    if(running){
+
+        angle += direction*0.65;
+
+        if(angle>=90){
+            angle=90;
+            direction=-1;
+        }
+
+        if(angle<=-90){
+            angle=-90;
+            direction=1;
+        }
+
+        // Rotate servo and sensor
+        pivot.rotation.y=-angle*Math.PI/180;
+
+        // Update radar scanning ray
+        updateRay(angle);
+
+        // Display readings
+        angleEl.innerText=Math.round(angle)+"°";
+
+        detect(angle);
+    }
+
+    // Slow object rotation for 3D appearance
+    objects.forEach(obj=>{
+        obj.mesh.rotation.y+=0.003;
+    });
+
+    renderer.render(scene,camera);
+}
+
+animate();
+
+// RESPONSIVE
+
+window.addEventListener("resize",()=>{
+
+    const width=container.clientWidth;
+    const height=container.clientHeight;
+
+    camera.aspect=width/height;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(width,height);
+});
+
+</script>
+
+</body>
+</html>
